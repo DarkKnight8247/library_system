@@ -1,0 +1,2 @@
+# Stop the web server from listing folder contents (for example /admin/books/).
+Options -Indexes
