@@ -1,7 +1,7 @@
 # Library Management System (ITC 104 Final Project)
 
 PHP + MySQL + HTML/CSS/JavaScript, run with XAMPP.
-Status: **Step 4 - authentication done.** Books, members, borrowing and the data structures come in later steps.
+Status: **Step 5 - admin dashboard, book management and categories done.** Members, borrowing and the data structures come in later steps.
 
 ## Requirements
 * XAMPP 8.x (PHP 8.x and MariaDB 10.4+). Older XAMPP (MariaDB below 10.2.1) cannot import the schema.
@@ -117,3 +117,25 @@ include BASE_PATH . '/includes/header.php';
 | 15 | Open `/admin/books/`, `/includes/header.php`, `/config/config.php` | Blocked (403 or "Direct access not allowed"), no file listing |
 | 16 | Click Logout, then press the browser Back button | Login page with "logged out"; Back does not show the dashboard |
 | 17 | While logged in, set that user's `status` to `inactive` in phpMyAdmin and refresh | Logged out on the next click. Set the status back to `active` afterwards |
+
+
+## Step 5: admin dashboard, books and categories
+**Database change:** `books` gets a `description` column. Fresh install: re-import `database/library_management.sql` (resets data). Existing data: run `database/migrations/step5_add_book_description.sql` in phpMyAdmin.
+
+New/changed files: `admin/dashboard.php`, `admin/books/{index,add,edit,delete}.php`, `admin/categories/{index,edit,delete}.php`, `includes/{book_form,category_form}.php`, `src/models/{BookModel,CategoryModel,DashboardModel}.php`, `src/helpers/validation.php` (book/category rules appended), `assets/css/admin.css`, `assets/js/books.js`.
+
+Rules: Book ID is optional on Add (blank = automatic) and cannot change later; ISBN is 10/13 digits with a valid check digit; a book cannot be deleted while any loan, borrow request or reservation refers to it; a category cannot be deleted while books use it; on Edit, available copies can never exceed total minus copies on loan or held for pickup.
+The search box on Books is plain SQL filtering. The manual Searching Algorithm for ITC 104 is NOT done yet (later step, `src/dsa/`).
+
+| # | Do this | Expected |
+| --- | --- | --- |
+| 1 | Log in at `auth/admin_login.php` (admin / admin123) | Dashboard: 101 total copies (42 titles), 89 available, 11 borrowed, 12 members, 4 pending requests, 3 pending reservations, 10 recent activities |
+| 2 | Books > Add Book, fill the form | Green "added" message; row appears; new entry in Recent Activities |
+| 3 | Add again with the same ISBN, or same Book ID | Red message under the field; nothing saved |
+| 4 | Search "orwell" (Search by Title, author or ISBN); search Book ID 7; search "zzz" | 2 results; The Hobbit; "No books match your search" |
+| 5 | Filter category and availability | Table narrows; Clear resets |
+| 6 | Edit a book, save | Green "updated" message |
+| 7 | Delete a book that has loans | Delete button is greyed out |
+| 8 | Delete a new test book | Confirm dialog, then it is removed |
+| 9 | Categories: add, edit, delete "Self-Help" | Works; categories with books have Delete greyed out |
+| 10 | Log in as a member and open `admin/books/index.php` | Redirected with a permission message |

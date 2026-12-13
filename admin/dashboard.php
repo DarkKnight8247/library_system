@@ -1,34 +1,91 @@
 <?php
-/**
- * admin/dashboard.php  -  PLACEHOLDER. Shows live database counts to prove the layout,
- * session, role guard and database connection work together. The full dashboard comes later.
- */
+/** admin/dashboard.php  -  administrator dashboard. Every number comes from MySQL (see DashboardModel). */
 require_once __DIR__ . '/../includes/init.php';
 require_role('admin');
 
-$counts = db()->query(
-    "SELECT (SELECT COUNT(*) FROM books)                                   AS titles,
-            (SELECT COUNT(*) FROM members)                                 AS members,
-            (SELECT COUNT(*) FROM transactions WHERE status = 'borrowed')  AS active_loans,
-            (SELECT COUNT(*) FROM borrow_requests WHERE status = 'pending') AS pending_requests"
-)->fetch();
+$s        = DashboardModel::stats();
+$activity = DashboardModel::recentActivity(10);
 
-$pageTitle  = 'Dashboard';
-$activeMenu = 'dashboard';
+/** A card links to its page only when that page exists (the later steps create the rest). */
+$linkIf = static fn(string $path): ?string => is_file(BASE_PATH . '/' . $path) ? url($path) : null;
+
+$cards = [
+    ['Total Books',            (int) $s['total_books'],           (int) $s['titles'] . ' titles in the catalog',                'tone-blue',   '&#128218;', $linkIf('admin/books/index.php')],
+    ['Available Books',        (int) $s['available_books'],       'on the shelf, in ' . (int) $s['available_titles'] . ' titles', 'tone-green',  '&#9989;',   $linkIf('admin/books/index.php') ? url('admin/books/index.php?availability=available') : null],
+    ['Borrowed Books',         (int) $s['borrowed_books'],        (int) $s['overdue_books'] . ' overdue',                       'tone-orange', '&#128214;', $linkIf('admin/transactions/index.php')],
+    ['Registered Members',     (int) $s['members'],               (int) $s['active_members'] . ' active',                       'tone-purple', '&#128101;', $linkIf('admin/members/index.php')],
+    ['Pending Borrow Requests',(int) $s['pending_requests'],      'waiting for approval',                                      'tone-red',    '&#128229;', $linkIf('admin/borrowing/requests.php')],
+    ['Pending Reservations',   (int) $s['pending_reservations'],  (int) $s['ready_reservations'] . ' ready for pickup',         'tone-teal',   '&#128278;', $linkIf('admin/reservations/index.php')],
+];
+
+$icons = [
+    'login' => '&#128273;', 'add_book' => '&#10133;', 'edit_book' => '&#9999;&#65039;', 'delete_book' => '&#128465;&#65039;',
+    'add_category' => '&#127991;&#65039;', 'edit_category' => '&#127991;&#65039;', 'delete_category' => '&#128465;&#65039;',
+    'add_member' => '&#128100;', 'edit_member' => '&#128100;', 'suspend_member' => '&#128683;',
+    'request_borrow' => '&#128229;', 'approve_request' => '&#9989;', 'reject_request' => '&#10060;',
+    'issue_book' => '&#128228;', 'return_book' => '&#8617;&#65039;', 'reserve_book' => '&#128278;',
+    'cancel_reservation' => '&#10060;', 'expire_reservation' => '&#8987;', 'undo_action' => '&#8630;&#65039;',
+];
+
+$pageTitle = 'Dashboard'; $activeMenu = 'dashboard'; $pageStyles = ['css/admin.css'];
 include BASE_PATH . '/includes/header.php';
 ?>
-<div class="page-header"><h1>Librarian Dashboard</h1></div>
-
-<div class="stats-grid">
-    <div class="stat-card"><div class="stat-value"><?= (int) $counts['titles'] ?></div><div class="stat-label">Book titles</div></div>
-    <div class="stat-card"><div class="stat-value"><?= (int) $counts['members'] ?></div><div class="stat-label">Members</div></div>
-    <div class="stat-card"><div class="stat-value"><?= (int) $counts['active_loans'] ?></div><div class="stat-label">Active loans</div></div>
-    <div class="stat-card"><div class="stat-value"><?= (int) $counts['pending_requests'] ?></div><div class="stat-label">Pending requests</div></div>
+<div class="page-header">
+    <div>
+        <h1>Librarian Dashboard</h1>
+        <div class="muted">Welcome back, <?= e(current_user()['full_name']) ?>. Here is the library right now.</div>
+    </div>
+    <a class="btn btn-primary" href="<?= e(url('admin/books/add.php')) ?>">+ Add Book</a>
 </div>
 
-<div class="card">
-    <h2>Project setup complete</h2>
-    <p>Welcome, <?= e(current_user()['full_name']) ?>. The numbers above come straight from MySQL, so the database connection, session and layout are working.</p>
-    <p class="muted">This is a placeholder page. The real dashboard (queue peek, recent-activity stack, and more) is built in a later stage.</p>
+<div class="stats-grid stats-6">
+<?php foreach ($cards as [$label, $value, $sub, $tone, $icon, $link]): ?>
+    <div class="stat-card has-icon <?= e($tone) ?>">
+        <div class="stat-icon" aria-hidden="true"><?= $icon ?></div>
+        <div class="stat-body">
+            <div class="stat-value"><?= number_format($value) ?></div>
+            <div class="stat-label"><?= e($label) ?></div>
+            <div class="stat-sub"><?= e($sub) ?></div>
+        </div>
+<?php if ($link): ?>
+        <a class="stat-link" href="<?= e($link) ?>" aria-label="<?= e($label) ?>: open"></a>
+<?php endif; ?>
+    </div>
+<?php endforeach; ?>
+</div>
+
+<div class="dash-grid">
+    <section class="card" aria-labelledby="recentTitle">
+        <div class="card-head">
+            <h2 id="recentTitle">Recent Library Activities</h2>
+<?php if ($linkIf('admin/logs/index.php')): ?>
+            <a href="<?= e(url('admin/logs/index.php')) ?>">View all</a>
+<?php endif; ?>
+        </div>
+<?php if (!$activity): ?>
+        <div class="empty-note">No activity has been recorded yet.</div>
+<?php else: ?>
+        <ul class="activity-list">
+<?php foreach ($activity as $a): ?>
+            <li class="activity-item">
+                <span class="activity-icon" aria-hidden="true"><?= $icons[$a['action_type']] ?? '&#128221;' ?></span>
+                <div class="activity-main">
+                    <div class="activity-text"><?= e($a['description']) ?></div>
+                    <div class="activity-meta"><?= e($a['full_name'] ?? 'System') ?> &middot; <?= e(format_datetime($a['created_at'])) ?></div>
+                </div>
+            </li>
+<?php endforeach; ?>
+        </ul>
+<?php endif; ?>
+    </section>
+
+    <section class="card" aria-labelledby="quickTitle">
+        <div class="card-head"><h2 id="quickTitle">Quick Actions</h2></div>
+        <div class="quick-links">
+            <a class="btn btn-primary" href="<?= e(url('admin/books/add.php')) ?>">&#10133; Add a book</a>
+            <a class="btn btn-secondary" href="<?= e(url('admin/books/index.php')) ?>">&#128218; Manage books</a>
+            <a class="btn btn-secondary" href="<?= e(url('admin/categories/index.php')) ?>">&#127991;&#65039; Manage categories (<?= (int) $s['categories'] ?>)</a>
+        </div>
+    </section>
 </div>
 <?php include BASE_PATH . '/includes/footer.php'; ?>

@@ -68,6 +68,7 @@ function lms_exception_handler(Throwable $e): void
         if (strpos($msg, '[2002]') !== false)      { $hint = 'MySQL is not running. Open the XAMPP Control Panel and click Start next to MySQL.'; }
         elseif (strpos($msg, '[1049]') !== false)  { $hint = 'The database does not exist yet. Import database/library_management.sql in phpMyAdmin.'; }
         elseif (strpos($msg, '[1045]') !== false)  { $hint = 'Wrong MySQL username or password. Check DB_USER and DB_PASS in config/config.php.'; }
+        elseif (strpos($msg, "Unknown column 'description'") !== false) { $hint = 'The books table needs the new description column. Import database/library_management.sql again, or run database/migrations/step5_add_book_description.sql in phpMyAdmin.'; }
     }
 
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>' . e($title) . '</title>'

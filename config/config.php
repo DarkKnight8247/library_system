@@ -7,7 +7,7 @@
 // ---- Application -------------------------------------------------------------
 define('APP_NAME',       'Library Management System');
 define('APP_SHORT_NAME', 'LibraryMS');
-define('APP_VERSION',    '0.2.0 (authentication)');
+define('APP_VERSION',    '0.3.0 (admin dashboard and book management)');
 define('APP_DEBUG',      true);            // true while developing; set false for final submission
 define('APP_TIMEZONE',   'Asia/Manila');
 define('DB_TIMEZONE_OFFSET', '+08:00');    // must match APP_TIMEZONE

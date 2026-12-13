@@ -121,6 +121,7 @@ CREATE TABLE books (
   total_copies      INT UNSIGNED  NOT NULL DEFAULT 1,
   available_copies  INT UNSIGNED  NOT NULL DEFAULT 1,
   shelf_location    VARCHAR(30)   NULL DEFAULT NULL,
+  description       TEXT          NULL DEFAULT NULL,   -- added in Step 5 (book description)
   created_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (book_id),
   UNIQUE KEY uq_books_isbn (isbn),

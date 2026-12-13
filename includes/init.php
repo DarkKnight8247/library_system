@@ -16,6 +16,9 @@ require_once BASE_PATH . '/src/helpers/functions.php';
 require_once BASE_PATH . '/src/helpers/validation.php';
 require_once BASE_PATH . '/src/helpers/activity.php';
 require_once BASE_PATH . '/src/models/UserModel.php';
+require_once BASE_PATH . '/src/models/BookModel.php';
+require_once BASE_PATH . '/src/models/CategoryModel.php';
+require_once BASE_PATH . '/src/models/DashboardModel.php';
 require_once BASE_PATH . '/src/helpers/auth.php';
 require_once BASE_PATH . '/includes/auth_guard.php';
 
