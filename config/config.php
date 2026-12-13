@@ -7,8 +7,8 @@
 // ---- Application -------------------------------------------------------------
 define('APP_NAME',       'Library Management System');
 define('APP_SHORT_NAME', 'LibraryMS');
-define('APP_VERSION',    '0.3.0 (admin dashboard and book management)');
-define('APP_DEBUG',      true);            // true while developing; set false for final submission
+define('APP_VERSION',    '0.5.0 (manual stack and activity logs)');
+define('APP_DEBUG',      false);           // enable temporarily for local diagnostics only
 define('APP_TIMEZONE',   'Asia/Manila');
 define('DB_TIMEZONE_OFFSET', '+08:00');    // must match APP_TIMEZONE
 
@@ -20,7 +20,7 @@ define('DB_USER',    'root');
 define('DB_PASS',    '');
 define('DB_CHARSET', 'utf8mb4');
 
-// ---- Library rules (used by later modules) ------------------------------------
+// ---- Library rules --------------------------------------------------------------
 define('LOAN_DAYS',         7);      // days a book can be borrowed
 define('FINE_PER_DAY',      5.00);   // pesos per overdue day
 define('DEFAULT_MAX_LOANS', 3);      // books a member may borrow at once

@@ -1,8 +1,8 @@
 <?php
 /**
  * src/helpers/activity.php
- * Writes one row to activity_logs (the table behind the Stack feature built in a later step).
- * Newest row = top of the stack. $undoable = true only for actions the Undo feature can reverse.
+ * Writes one row to activity_logs, the persistent history behind the Activity Stack.
+ * Newest row = top of the stack. Pass $undoable=true only for actions supported by ActivityModel::undoLatest().
  */
 if (!defined('BASE_PATH')) { http_response_code(403); exit('Direct access not allowed.'); }
 

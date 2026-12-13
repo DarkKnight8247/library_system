@@ -24,6 +24,23 @@ function str_len(string $s): int
     return function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s);
 }
 
+function str_sub(string $s, int $start, int $length): string
+{
+    return function_exists('mb_substr')
+        ? mb_substr($s, $start, $length, 'UTF-8')
+        : substr($s, $start, $length);
+}
+
+function is_valid_iso_date(string $value): bool
+{
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    $errors = DateTimeImmutable::getLastErrors();
+
+    return $date !== false
+        && $date->format('Y-m-d') === $value
+        && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
+}
+
 /** Trim and collapse repeated spaces. Invalid UTF-8 becomes '' (then fails the "required" rule). */
 function clean_text(string $s): string
 {

@@ -87,3 +87,13 @@ a.stat-link:focus-visible { outline: 2px solid var(--color-primary); outline-off
 @media (max-width: 900px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
 .two-col > *, .dash-grid > * { min-width: 0; }
 .form-card { max-width: 900px; }
+
+/* ---- Binary Search Tree lab ---- */
+.bst-traversals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.bst-traversal { min-width: 0; overflow-wrap: anywhere; }
+.bst-traversal h3 { margin-top: 0; }
+.bst-traversal ol { max-height: 24rem; overflow: auto; padding-left: 1.5rem; }
+.bst-traversal li { padding: .2rem 0; }
+.bst-tree-display { max-height: 28rem; overflow: auto; padding: 1rem; background: #f3f5f9; border-radius: var(--radius); }
+@media (max-width: 900px) { .bst-traversals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .bst-traversals { grid-template-columns: minmax(0, 1fr); } }

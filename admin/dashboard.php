@@ -6,7 +6,7 @@ require_role('admin');
 $s        = DashboardModel::stats();
 $activity = DashboardModel::recentActivity(10);
 
-/** A card links to its page only when that page exists (the later steps create the rest). */
+/** A card links only when its destination exists in this installation. */
 $linkIf = static fn(string $path): ?string => is_file(BASE_PATH . '/' . $path) ? url($path) : null;
 
 $cards = [
@@ -14,7 +14,7 @@ $cards = [
     ['Available Books',        (int) $s['available_books'],       'on the shelf, in ' . (int) $s['available_titles'] . ' titles', 'tone-green',  '&#9989;',   $linkIf('admin/books/index.php') ? url('admin/books/index.php?availability=available') : null],
     ['Borrowed Books',         (int) $s['borrowed_books'],        (int) $s['overdue_books'] . ' overdue',                       'tone-orange', '&#128214;', $linkIf('admin/transactions/index.php')],
     ['Registered Members',     (int) $s['members'],               (int) $s['active_members'] . ' active',                       'tone-purple', '&#128101;', $linkIf('admin/members/index.php')],
-    ['Pending Borrow Requests',(int) $s['pending_requests'],      'waiting for approval',                                      'tone-red',    '&#128229;', $linkIf('admin/borrowing/requests.php')],
+    ['Pending Borrow Requests',(int) $s['pending_requests'],      'waiting in FIFO queue',                                     'tone-red',    '&#128229;', $linkIf('admin/queue/index.php')],
     ['Pending Reservations',   (int) $s['pending_reservations'],  (int) $s['ready_reservations'] . ' ready for pickup',         'tone-teal',   '&#128278;', $linkIf('admin/reservations/index.php')],
 ];
 
@@ -85,6 +85,7 @@ include BASE_PATH . '/includes/header.php';
             <a class="btn btn-primary" href="<?= e(url('admin/books/add.php')) ?>">&#10133; Add a book</a>
             <a class="btn btn-secondary" href="<?= e(url('admin/books/index.php')) ?>">&#128218; Manage books</a>
             <a class="btn btn-secondary" href="<?= e(url('admin/categories/index.php')) ?>">&#127991;&#65039; Manage categories (<?= (int) $s['categories'] ?>)</a>
+            <a class="btn btn-secondary" href="<?= e(url('admin/queue/index.php')) ?>">&#128203; Manage request queue (<?= (int) $s['pending_requests'] ?>)</a>
         </div>
     </section>
 </div>

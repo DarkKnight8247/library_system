@@ -4,31 +4,28 @@
 --  Database : library_management  (MySQL / MariaDB, InnoDB, utf8mb4)
 --  Import   : phpMyAdmin > Import (server level), or run in the SQL tab.
 --             The script creates the database, the tables, and sample data.
---             Re-importing is safe: existing project tables are dropped first.
+--             WARNING: importing over an existing database drops these project tables and their data.
+--             Back up existing data first. Use migrations for an existing installation.
 --
 --  TABLES (8)
 --    users, members, categories, books,
 --    borrow_requests, transactions, reservations, activity_logs
 --
---  HOW THE TABLES SUPPORT THE DATA STRUCTURES (built in PHP, later steps)
+--  HOW THE TABLES SUPPORT THE DATA STRUCTURES (implemented in PHP)
 --    Queue        borrow_requests (status='pending', ORDER BY requested_at, request_id)
 --                 reservations    (status='waiting' per book, ORDER BY reserved_at, reservation_id)
 --    Stack        activity_logs   (ORDER BY log_id; undo stack = is_undoable=1 AND is_undone=0)
---    Linked List  categories      (nodes in category_id order)
---                 transactions    (a member's active loans: status='borrowed')
---    BST          books.isbn      (UNIQUE, so every BST key is distinct)
---    Sort/Search  books, users/members, transactions (loaded, then sorted and searched in PHP)
+--    Linked List  activity_logs   (nodes rebuilt on page load; delete affects only the in-memory list)
+--    BST          books.book_id   (primary key and the manual BST comparison key)
+--    Sort/Search  books (loaded, then manually sorted and searched in PHP)
 --
 --  BOOK COPY RULE (maintained by the PHP code, verified by setup_check.php)
 --    available_copies = total_copies
 --                       - loans with status 'borrowed'
 --                       - reservations with status 'ready' (copy held for pickup)
 --
---  DEMO LOGINS (sample data only; change before any real use)
---    admin     / admin123      (administrator)
---    librarian / admin123      (administrator)
---    msantos   / member123     (member; also jdelacruz, areyes, ... all use member123)
---    cnavarro  / member123     (SUSPENDED member: account is inactive, cannot log in)
+--  Seed account passwords are stored as hashes. Obtain local demonstration credentials
+--  separately; rotate sample credentials before any deployment beyond a private classroom demo.
 --
 --  Sample dates are relative to the day you import (CURDATE() / NOW()), so there
 --  are always overdue loans, loans due soon, and a fresh queue to demonstrate.
@@ -96,7 +93,7 @@ CREATE TABLE members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
---  3. CATEGORIES  (Linked List: nodes follow category_id order)
+--  3. CATEGORIES  (book subject classifications)
 -- ============================================================================
 CREATE TABLE categories (
   category_id  INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -108,7 +105,7 @@ CREATE TABLE categories (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
---  4. BOOKS  (isbn is UNIQUE: it is the BST key)
+--  4. BOOKS  (isbn is UNIQUE; the manual BST comparison key is book_id)
 -- ============================================================================
 CREATE TABLE books (
   book_id           INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -239,7 +236,7 @@ CREATE TABLE reservations (
 --     Recent-activity stack : all rows, ORDER BY log_id DESC
 --     Undo stack            : rows WHERE is_undoable = 1 AND is_undone = 0
 --     action_type values    : login, add_book, edit_book, delete_book, add_category,
---       delete_category, add_member, edit_member, suspend_member, request_borrow,
+--       delete_category, add_member, edit_member, suspend_member, request_borrow, cancel_request,
 --       approve_request, reject_request, issue_book, return_book, reserve_book,
 --       cancel_reservation, expire_reservation, undo_action
 --     entity_type / entity_id point to the affected record (e.g. 'transaction', 12),
@@ -302,7 +299,7 @@ INSERT INTO members (member_id, user_id, student_no, course, year_level, contact
 (11, 13, '2022-00019', 'BS Hospitality Management', 4, '09171230011', 'active', 3, CURDATE() - INTERVAL 49 DAY),
 (12, 14, '2024-00094', 'BS Psychology', 2, '09171230012', 'suspended', 3, CURDATE() - INTERVAL 48 DAY);
 
--- Categories (Linked List nodes, in this order). 'Self-Help' has no books so it can be deleted in the demo.
+-- Categories. 'Self-Help' has no books so it can be deleted in the demo.
 INSERT INTO categories (category_id, name, description) VALUES
 (1, 'Fiction', 'Novels and short stories, classic and contemporary.'),
 (2, 'Computer Science', 'Programming, algorithms, databases, networks and software engineering.'),
@@ -421,29 +418,29 @@ INSERT INTO activity_logs (log_id, user_id, action_type, description, entity_typ
 (7, 9, 'reserve_book', 'Reserved "Ilustrado"', 'reservation', 2, 0, 0, NOW() - INTERVAL 28800 MINUTE),
 (8, 2, 'expire_reservation', 'Reservation expired: "Sapiens: A Brief History of Humankind" for Angelo Dave Torres', 'reservation', 1, 0, 0, NOW() - INTERVAL 28740 MINUTE),
 (9, 9, 'cancel_reservation', 'Cancelled reservation for "Ilustrado"', 'reservation', 2, 0, 0, NOW() - INTERVAL 27360 MINUTE),
-(10, 1, 'issue_book', 'Issued "Campbell Biology" to Sofia Isabel Bautista', 'transaction', 9, 1, 0, NOW() - INTERVAL 21600 MINUTE),
-(11, 1, 'return_book', 'Returned "Operating System Concepts" from Jose Carlo Garcia (late 4 days, fine P20.00)', 'transaction', 6, 1, 0, NOW() - INTERVAL 20160 MINUTE),
-(12, 1, 'issue_book', 'Issued "Clean Code" to Maria Angelica Santos', 'transaction', 11, 1, 0, NOW() - INTERVAL 17280 MINUTE),
-(13, 2, 'issue_book', 'Issued "Database System Concepts" to Jose Carlo Garcia', 'transaction', 12, 1, 0, NOW() - INTERVAL 14400 MINUTE),
-(14, 2, 'return_book', 'Returned "Dekada ''70" from Juan Miguel Dela Cruz', 'transaction', 10, 1, 0, NOW() - INTERVAL 13020 MINUTE),
-(15, 1, 'return_book', 'Returned "Cosmos" from Angelo Dave Torres (late 6 days, fine P30.00)', 'transaction', 7, 1, 0, NOW() - INTERVAL 12960 MINUTE),
+(10, 1, 'issue_book', 'Issued "Campbell Biology" to Sofia Isabel Bautista', 'transaction', 9, 0, 0, NOW() - INTERVAL 21600 MINUTE),
+(11, 1, 'return_book', 'Returned "Operating System Concepts" from Jose Carlo Garcia (late 4 days, fine P20.00)', 'transaction', 6, 0, 0, NOW() - INTERVAL 20160 MINUTE),
+(12, 1, 'issue_book', 'Issued "Clean Code" to Maria Angelica Santos', 'transaction', 11, 0, 0, NOW() - INTERVAL 17280 MINUTE),
+(13, 2, 'issue_book', 'Issued "Database System Concepts" to Jose Carlo Garcia', 'transaction', 12, 0, 0, NOW() - INTERVAL 14400 MINUTE),
+(14, 2, 'return_book', 'Returned "Dekada ''70" from Juan Miguel Dela Cruz', 'transaction', 10, 0, 0, NOW() - INTERVAL 13020 MINUTE),
+(15, 1, 'return_book', 'Returned "Cosmos" from Angelo Dave Torres (late 6 days, fine P30.00)', 'transaction', 7, 0, 0, NOW() - INTERVAL 12960 MINUTE),
 (16, 1, 'issue_book', 'Issued "The Alchemist" to Jasmine Faith Villanueva', 'transaction', 13, 1, 1, NOW() - INTERVAL 11550 MINUTE),
 (17, 1, 'undo_action', 'Undid issue of "The Alchemist" to Jasmine Faith Villanueva', 'transaction', 13, 0, 0, NOW() - INTERVAL 11520 MINUTE),
-(18, 2, 'issue_book', 'Issued "Discrete Mathematics and Its Applications" to Paolo Gabriel Aquino', 'transaction', 15, 1, 0, NOW() - INTERVAL 8640 MINUTE),
+(18, 2, 'issue_book', 'Issued "Discrete Mathematics and Its Applications" to Paolo Gabriel Aquino', 'transaction', 15, 0, 0, NOW() - INTERVAL 8640 MINUTE),
 (19, 8, 'reserve_book', 'Reserved "Elementary Statistics"', 'reservation', 4, 0, 0, NOW() - INTERVAL 7320 MINUTE),
 (20, 5, 'request_borrow', 'Requested "Harry Potter and the Sorcerer''s Stone"', 'request', 1, 0, 0, NOW() - INTERVAL 7260 MINUTE),
-(21, 1, 'approve_request', 'Approved request #1 and issued "Harry Potter and the Sorcerer''s Stone" to Ana Patricia Reyes', 'transaction', 16, 1, 0, NOW() - INTERVAL 7200 MINUTE),
-(22, 2, 'approve_request', 'Approved request #3 and issued "Sapiens: A Brief History of Humankind" to Mark Anthony Ramos', 'transaction', 17, 1, 0, NOW() - INTERVAL 5760 MINUTE),
+(21, 1, 'approve_request', 'Approved request #1 and issued "Harry Potter and the Sorcerer''s Stone" to Ana Patricia Reyes', 'transaction', 16, 0, 0, NOW() - INTERVAL 7200 MINUTE),
+(22, 2, 'approve_request', 'Approved request #3 and issued "Sapiens: A Brief History of Humankind" to Mark Anthony Ramos', 'transaction', 17, 0, 0, NOW() - INTERVAL 5760 MINUTE),
 (23, 6, 'reserve_book', 'Reserved "Harry Potter and the Sorcerer''s Stone"', 'reservation', 5, 0, 0, NOW() - INTERVAL 4440 MINUTE),
-(24, 1, 'issue_book', 'Issued "Introduction to Algorithms" to Maria Angelica Santos', 'transaction', 18, 1, 0, NOW() - INTERVAL 4320 MINUTE),
-(25, 1, 'approve_request', 'Approved request #4 and issued "Pride and Prejudice" to Jasmine Faith Villanueva', 'transaction', 19, 1, 0, NOW() - INTERVAL 4315 MINUTE),
+(24, 1, 'issue_book', 'Issued "Introduction to Algorithms" to Maria Angelica Santos', 'transaction', 18, 0, 0, NOW() - INTERVAL 4320 MINUTE),
+(25, 1, 'approve_request', 'Approved request #4 and issued "Pride and Prejudice" to Jasmine Faith Villanueva', 'transaction', 19, 0, 0, NOW() - INTERVAL 4315 MINUTE),
 (26, 7, 'reserve_book', 'Reserved "Harry Potter and the Sorcerer''s Stone"', 'reservation', 6, 0, 0, NOW() - INTERVAL 2940 MINUTE),
-(27, 2, 'issue_book', 'Issued "Harry Potter and the Sorcerer''s Stone" to Juan Miguel Dela Cruz', 'transaction', 20, 1, 0, NOW() - INTERVAL 2880 MINUTE),
-(28, 1, 'issue_book', 'Issued "The Hobbit" to Maria Angelica Santos (reservation fulfilled)', 'transaction', 21, 1, 0, NOW() - INTERVAL 2875 MINUTE),
+(27, 2, 'issue_book', 'Issued "Harry Potter and the Sorcerer''s Stone" to Juan Miguel Dela Cruz', 'transaction', 20, 0, 0, NOW() - INTERVAL 2880 MINUTE),
+(28, 1, 'issue_book', 'Issued "The Hobbit" to Maria Angelica Santos (reservation fulfilled)', 'transaction', 21, 0, 0, NOW() - INTERVAL 2875 MINUTE),
 (29, 1, 'reject_request', 'Rejected request #5: reference materials are for in-library use only', 'request', 5, 0, 0, NOW() - INTERVAL 2820 MINUTE),
 (30, 8, 'reserve_book', 'Reserved "Harry Potter and the Sorcerer''s Stone"', 'reservation', 7, 0, 0, NOW() - INTERVAL 1560 MINUTE),
 (31, 1, 'return_book', 'Returned "Elementary Statistics" from Rafael Luis Castillo; copy held for next reservation', 'transaction', 14, 0, 0, NOW() - INTERVAL 1500 MINUTE),
-(32, 2, 'approve_request', 'Approved request #2 and issued "Noli Me Tángere" to Kristine Joy Mendoza', 'transaction', 22, 1, 0, NOW() - INTERVAL 1440 MINUTE),
+(32, 2, 'approve_request', 'Approved request #2 and issued "Noli Me Tángere" to Kristine Joy Mendoza', 'transaction', 22, 0, 0, NOW() - INTERVAL 1440 MINUTE),
 (33, 2, 'login', 'Librarian logged in', NULL, NULL, 0, 0, NOW() - INTERVAL 300 MINUTE),
 (34, 12, 'request_borrow', 'Requested "The Pragmatic Programmer"', 'request', 7, 0, 0, NOW() - INTERVAL 180 MINUTE),
 (35, 13, 'request_borrow', 'Requested "The Pragmatic Programmer"', 'request', 8, 0, 0, NOW() - INTERVAL 120 MINUTE),

@@ -1,0 +1,12 @@
+<?php
+require_once __DIR__.'/../../includes/init.php';require_role('admin');
+$status=input_str($_GET,'status');if(!in_array($status,['borrowed','returned','voided','overdue',''],true))$status='';
+$sql="SELECT t.*,b.title,u.full_name,m.member_id FROM transactions t JOIN books b ON b.book_id=t.book_id JOIN members m ON m.member_id=t.member_id JOIN users u ON u.user_id=m.user_id";
+$params=[];if($status==='overdue'){ $sql.=" WHERE t.status='borrowed' AND t.due_date<CURDATE()"; }elseif($status){$sql.=" WHERE t.status=?";$params[]=$status;}
+$sql.=" ORDER BY t.borrow_date DESC,t.transaction_id DESC";
+$st=db()->prepare($sql);$st->execute($params);$transactions=$st->fetchAll();
+$pageTitle='Transactions';$activeMenu='transactions';$pageStyles=['css/admin.css'];include BASE_PATH.'/includes/header.php';?>
+<div class="page-header"><h1>Borrowing Transactions</h1></div>
+<div class="card"><form method="get" class="toolbar"><div class="field field-sm"><label for="status">Status</label><select id="status" name="status" class="form-control"><option value="">All</option><?php foreach(['borrowed'=>'Borrowed','overdue'=>'Overdue','returned'=>'Returned','voided'=>'Voided'] as $k=>$v):?><option value="<?=$k?>"<?=$status==$k?' selected':''?>><?=$v?></option><?php endforeach;?></select></div><div class="actions"><button class="btn btn-primary">Filter</button></div></form></div>
+<div class="card"><?php if(!$transactions):?><div class="empty-note">No transactions match this filter.</div><?php else:?><div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Member</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Fine</th><th>Status</th></tr></thead><tbody><?php foreach($transactions as $t):$over=$t['status']==='borrowed'&&$t['due_date']<date('Y-m-d')?><tr><td><?=$t['transaction_id']?></td><td><a href="<?=e(url('admin/members/view.php?id='.$t['member_id']))?>"><?=e($t['full_name'])?></a></td><td><?=e($t['title'])?></td><td><?=e(format_date($t['borrow_date']))?></td><td><?=e(format_date($t['due_date']))?></td><td><?=e(format_date($t['return_date']))?></td><td><?=e(format_money($t['fine_amount']))?></td><td><span class="badge <?=$over?'badge-danger':($t['status']==='returned'?'badge-success':'badge-info')?>"><?=$over?'Overdue':ucfirst($t['status'])?></span></td></tr><?php endforeach;?></tbody></table></div><?php endif;?></div>
+<?php include BASE_PATH.'/includes/footer.php';?>

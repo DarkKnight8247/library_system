@@ -60,7 +60,7 @@ class CategoryModel
             $st = $pdo->prepare('INSERT INTO categories (name, description) VALUES (?, ?)');
             $st->execute([$d['name'], $d['description'] !== '' ? $d['description'] : null]);
             $id = (int) $pdo->lastInsertId();
-            log_activity($adminId, 'add_category', 'Added category "' . $d['name'] . '"', 'category', $id);
+            log_activity($adminId, 'add_category', 'Added category "' . $d['name'] . '"', 'category', $id, true);
             $pdo->commit();
             return $id;
         } catch (Throwable $ex) {

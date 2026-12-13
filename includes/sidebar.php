@@ -19,6 +19,7 @@ $menus = [
         ],
         'Circulation' => [
             'requests'     => ['Borrow Requests',  '&#128229;', 'admin/borrowing/requests.php'],
+            'queue'        => ['Request Queue',    '&#128203;', 'admin/queue/index.php'],
             'issue'        => ['Issue Book',       '&#128228;', 'admin/borrowing/issue.php'],
             'returns'      => ['Return Book',      '&#8617;&#65039;', 'admin/returns/return.php'],
             'reservations' => ['Reservations',     '&#128278;', 'admin/reservations/index.php'],

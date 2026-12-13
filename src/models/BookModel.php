@@ -3,9 +3,8 @@
  * src/models/BookModel.php
  * All database access for books. Every query is a prepared statement.
  *
- * NOTE FOR THE DSA STEPS: search() below is ordinary SQL filtering for the admin screen.
- * It is NOT the manual Searching Algorithm required by the course. That algorithm
- * (linear / binary search over data loaded into PHP arrays) is a later step and will live in src/dsa/.
+ * NOTE FOR THE DSA STEPS: search() below remains ordinary SQL filtering for the admin screen.
+ * Manual sorting/searching demonstrations use the DSA classes with records loaded into PHP.
  */
 if (!defined('BASE_PATH')) { http_response_code(403); exit('Direct access not allowed.'); }
 
@@ -89,6 +88,31 @@ class BookModel
         $st = db()->prepare('SELECT * FROM books WHERE book_id = ?');
         $st->execute([$id]);
         return $st->fetch() ?: null;
+    }
+
+    /** Return all books in a stable insertion order for the manual Book ID BST. */
+    public static function allForBst(): array
+    {
+        $st = db()->prepare(
+            'SELECT book_id, isbn, title, author, publisher, year_published, category_id,
+                    total_copies, available_copies
+               FROM books
+           ORDER BY title ASC, book_id ASC'
+        );
+        $st->execute();
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Return the book fields used by the manual sorting and searching demonstrations. */
+    public static function allForAlgorithms(): array
+    {
+        $st = db()->prepare(
+            'SELECT book_id, isbn, title, author, available_copies
+               FROM books
+           ORDER BY book_id ASC'
+        );
+        $st->execute();
+        return $st->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public static function isbnTaken(string $isbn, ?int $exceptId = null): bool
@@ -180,7 +204,7 @@ class BookModel
             $st->execute($vals);
             $id = $d['book_id'] !== '' ? (int) $d['book_id'] : (int) $pdo->lastInsertId();
 
-            log_activity($adminId, 'add_book', 'Added book #' . $id . ' "' . $d['title'] . '"', 'book', $id);
+            log_activity($adminId, 'add_book', 'Added book #' . $id . ' "' . $d['title'] . '"', 'book', $id, true);
             $pdo->commit();
             return $id;
         } catch (Throwable $ex) {

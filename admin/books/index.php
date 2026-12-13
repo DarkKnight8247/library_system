@@ -4,9 +4,9 @@ require_once __DIR__ . '/../../includes/init.php';
 require_role('admin');
 
 // ---- Read the search / filter controls (GET) ---------------------------------------------
-// NOTE: this is plain SQL filtering. The manual Searching Algorithm for the course is a later step (src/dsa/).
+// Catalog filtering remains SQL-based; the separate DSA Lab demonstrates manual searches.
 $q  = trim(input_str($_GET, 'q'));
-$q  = function_exists('mb_substr') ? mb_substr($q, 0, 100, 'UTF-8') : substr($q, 0, 100);
+$q  = str_sub($q, 0, 100);
 $by = input_str($_GET, 'by');
 $availability = input_str($_GET, 'availability');
 $catRaw = input_str($_GET, 'category');

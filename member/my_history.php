@@ -1,0 +1,10 @@
+<?php
+require_once __DIR__.'/../includes/init.php';require_role('member');
+$memberId=(int)current_user()['member_id'];
+$st=db()->prepare("SELECT br.*,b.title FROM borrow_requests br JOIN books b ON b.book_id=br.book_id WHERE br.member_id=? ORDER BY br.requested_at DESC");$st->execute([$memberId]);$requests=$st->fetchAll();
+$st=db()->prepare("SELECT t.*,b.title FROM transactions t JOIN books b ON b.book_id=t.book_id WHERE t.member_id=? ORDER BY t.borrow_date DESC,t.transaction_id DESC");$st->execute([$memberId]);$history=$st->fetchAll();
+$pageTitle='My History';$activeMenu='history';$pageStyles=['css/admin.css'];include BASE_PATH.'/includes/header.php';?>
+<div class="page-header"><h1>Borrowing History</h1></div>
+<div class="card"><h2>Request Status</h2><?php if(!$requests):?><div class="empty-note">No borrowing requests.</div><?php else:?><div class="table-wrap"><table class="table"><thead><tr><th>Request</th><th>Book</th><th>Requested</th><th>Processed</th><th>Status</th><th>Remarks</th></tr></thead><tbody><?php foreach($requests as $r):?><tr><td><?=$r['request_id']?></td><td><?=e($r['title'])?></td><td><?=e(format_datetime($r['requested_at']))?></td><td><?=e(format_datetime($r['processed_at']))?></td><td><?=e(ucfirst($r['status']))?></td><td><?=e($r['remarks']??'—')?></td></tr><?php endforeach;?></tbody></table></div><?php endif;?></div>
+<div class="card"><h2>Loan History</h2><?php if(!$history):?><div class="empty-note">No borrowing history.</div><?php else:?><div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Fine</th><th>Status</th></tr></thead><tbody><?php foreach($history as $t):?><tr><td><?=$t['transaction_id']?></td><td><?=e($t['title'])?></td><td><?=e(format_date($t['borrow_date']))?></td><td><?=e(format_date($t['due_date']))?></td><td><?=e(format_date($t['return_date']))?></td><td><?=e(format_money($t['fine_amount']))?></td><td><?=e(ucfirst($t['status']))?></td></tr><?php endforeach;?></tbody></table></div><?php endif;?></div>
+<?php include BASE_PATH.'/includes/footer.php';?>
