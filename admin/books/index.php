@@ -2,6 +2,7 @@
 /** admin/books/index.php  -  list, search and filter books (administrators only). */
 require_once __DIR__ . '/../../includes/init.php';
 require_role('admin');
+require_once BASE_PATH . '/includes/book_cover.php';
 
 // ---- Read the search / filter controls (GET) ---------------------------------------------
 // Catalog filtering remains SQL-based; the separate DSA Lab demonstrates manual searches.
@@ -114,13 +115,14 @@ include BASE_PATH . '/includes/header.php';
         <table class="table table-books">
             <thead>
                 <tr>
-                    <th>Book ID</th><th>ISBN</th><th>Title</th><th>Author</th><th>Category</th><th>Publisher</th><th>Year</th>
+                    <th>Cover</th><th>Book ID</th><th>ISBN</th><th>Title</th><th>Author</th><th>Category</th><th>Publisher</th><th>Year</th>
                     <th class="cell-num">Total</th><th class="cell-num">Available</th><th>Status</th><th>Actions</th>
                 </tr>
             </thead>
             <tbody>
 <?php foreach ($books as $b): $isAvail = (int) $b['available_copies'] > 0; ?>
                 <tr>
+                    <td><?php lms_render_book_cover($b, 'admin-table-cover'); ?></td>
                     <td><?= (int) $b['book_id'] ?></td>
                     <td class="mono"><?= e($b['isbn']) ?></td>
                     <td class="cell-title"><?= e($b['title']) ?></td>

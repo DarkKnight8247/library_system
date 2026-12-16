@@ -1,26 +1,110 @@
-/* assets/css/base.css  -  design tokens, reset, typography */
+/* Native Cross-Document View Transitions */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-group(*) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(main-navbar) {
+    z-index: 100;
+}
+
+::view-transition-group(active-nav-pill),
+::view-transition-group(role-active-pill) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 101;
+}
+
+::view-transition-old(page-content) {
+    animation: vtPageOut 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(page-content) {
+    animation: vtPageIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vtPageOut {
+    from { opacity: 1; transform: translateY(0); }
+    to   { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes vtPageIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
 :root {
-    --color-primary: #1f4e79;
-    --color-primary-dark: #163a5a;
-    --color-accent: #2a9d8f;
-    --color-bg: #f3f5f9;
-    --color-surface: #ffffff;
-    --color-text: #1f2937;
-    --color-muted: #6b7280;
-    --color-border: #e2e6ee;
-    --color-success: #2e7d32;
-    --color-danger: #c0392b;
-    --color-warning: #b7791f;
-    --color-info: #2b6cb0;
-    --sidebar-bg: #14263b;
-    --sidebar-width: 245px;
-    --navbar-height: 58px;
-    --radius: 8px;
-    --shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .06);
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    /* Ink & Leaf Bookshop Palette */
+    --forest-900: #18362B;
+    --forest-800: #1D3C30;
+    --forest-700: #264D3E;
+    --forest-600: #336250;
+    --forest-100: #E7EFEA;
+
+    --amber-500: #D99B26;
+    --amber-600: #C2861B;
+    --amber-700: #A46F14;
+    --amber-100: #F8EED8;
+    --amber-50: #FDF7EC;
+
+    --cream-50: #FBF9F5;
+    --cream-100: #F4EFE6;
+    --cream-200: #EBE3D5;
+
+    --ink-900: #1C2B24;
+    --ink-700: #35443D;
+    --ink-600: #5A6660;
+    --ink-400: #7F8A84;
+
+    /* Semantic Design Tokens */
+    --color-primary: var(--forest-900);
+    --color-primary-dark: #11271F;
+    --color-accent: var(--amber-500);
+    --color-accent-hover: var(--amber-600);
+    --color-bg: var(--cream-50);
+    --color-bg-alt: var(--cream-100);
+    --color-surface: #FFFFFF;
+    --color-text: var(--ink-900);
+    --color-muted: var(--ink-600);
+    --color-border: #E6DFD2;
+    --color-border-strong: #D3C9B6;
+
+    --color-success: #2B6A4A;
+    --color-danger: #A63D33;
+    --color-warning: #B57A19;
+    --color-info: #2F5D50;
+
+    --sidebar-bg: var(--forest-900);
+    --sidebar-width: 256px;
+    --navbar-height: 64px;
+    --radius-lg: 16px;
+    --radius: 12px;
+    --radius-small: 8px;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 2px 8px rgba(24, 54, 43, 0.05);
+    --shadow: 0 10px 28px rgba(24, 54, 43, 0.08);
+    --shadow-lg: 0 18px 42px rgba(24, 54, 43, 0.12);
+
+    --font: "Plus Jakarta Sans", "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
 
 body {
     margin: 0;
@@ -29,20 +113,80 @@ body {
     flex-direction: column;
     font-family: var(--font);
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.6;
     color: var(--color-text);
-    background: var(--color-bg);
+    background-color: var(--color-bg);
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            rgba(24, 54, 43, 0.025) 0,
+            rgba(24, 54, 43, 0.025) 1px,
+            transparent 1px,
+            transparent 6px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            rgba(24, 54, 43, 0.025) 0,
+            rgba(24, 54, 43, 0.025) 1px,
+            transparent 1px,
+            transparent 6px
+        );
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4 { margin: 0 0 .5rem; line-height: 1.25; color: var(--color-primary-dark); }
-h1 { font-size: 1.6rem; }
-h2 { font-size: 1.25rem; }
+/* Subtle tactile cotton-paper grain overlay */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+}
+
+h1, h2, h3, h4 {
+    margin: 0 0 .5rem;
+    line-height: 1.22;
+    color: var(--ink-900);
+    font-family: var(--font-serif);
+    font-weight: 700;
+}
+h1 { font-size: clamp(1.75rem, 2.4vw, 2.25rem); letter-spacing: -.015em; }
+h2 { font-size: 1.3rem; letter-spacing: -.01em; }
 h3 { font-size: 1.05rem; }
-p  { margin: 0 0 1rem; }
-a  { color: var(--color-info); text-decoration: none; }
-a:hover { text-decoration: underline; }
+h4 { font-size: .95rem; font-family: var(--font); }
+
+p { margin: 0 0 1rem; }
+a { color: var(--forest-800); text-decoration: none; transition: color .16s ease; }
+a:hover { color: var(--amber-600); }
 img { max-width: 100%; }
-code { background: #eef1f6; padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+
+code {
+    background: var(--cream-100);
+    border: 1px solid var(--color-border);
+    color: var(--forest-900);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: .88em;
+}
+
 .muted { color: var(--color-muted); }
 .text-right { text-align: right; }
-.mt-1 { margin-top: .5rem; } .mt-2 { margin-top: 1rem; } .mb-2 { margin-bottom: 1rem; }
+.mt-1 { margin-top: .5rem; }
+.mt-2 { margin-top: 1.15rem; }
+.mb-2 { margin-bottom: 1.15rem; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

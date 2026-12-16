@@ -7,6 +7,43 @@
 (function () {
     'use strict';
 
+    // ---- 0. Smooth sliding role toggle (Member <-> Librarian) ----
+    // When native Cross-Document View Transitions (@view-transition) are supported,
+    // let normal link navigation morph role-active-pill natively without artificial delay.
+    var supportsCrossDocVT = typeof window.CSSViewTransitionRule !== 'undefined';
+    var roleSwitch = document.querySelector('[data-role-switch]');
+    if (roleSwitch && !supportsCrossDocVT) {
+        var stage = document.querySelector('[data-auth-stage]');
+        var asideContent = document.querySelector('.auth-aside-content');
+        var tabs = roleSwitch.querySelectorAll('[data-role-tab]');
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function (ev) {
+                if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) { return; }
+                var targetRole = tab.getAttribute('data-role-tab');
+                if (!targetRole || tab.classList.contains('active')) {
+                    ev.preventDefault();
+                    return;
+                }
+
+                ev.preventDefault();
+                roleSwitch.setAttribute('data-active-role', targetRole);
+                tabs.forEach(function (t) {
+                    var isTarget = t === tab;
+                    t.classList.toggle('active', isTarget);
+                    t.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+                });
+
+                if (stage) { stage.classList.add('is-switching'); }
+                if (asideContent) { asideContent.classList.add('is-switching'); }
+
+                window.setTimeout(function () {
+                    window.location.href = tab.href;
+                }, 230);
+            });
+        });
+    }
+
     // ---- 1. Show / Hide password ----
     document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
         btn.addEventListener('click', function () {

@@ -45,9 +45,23 @@ $pageStyles  = ['css/auth.css'];
 $pageScripts = ['js/auth.js'];
 include BASE_PATH . '/includes/header.php';
 ?>
-<div class="auth-card auth-card-wide">
-    <h1>Create a member account</h1>
-    <p class="muted">Fill in your student details. You will use your username (or email) and password to log in.</p>
+<div class="auth-shell" style="max-width: 1040px;">
+    <aside class="auth-aside">
+        <div>
+            <div class="auth-aside-kicker">Student Membership</div>
+            <h2>Join the reading room in minutes.</h2>
+            <p>
+                Create your personal member account to explore over forty curated volumes, request available books, reserve waiting-list titles, and track your reading history.
+            </p>
+        </div>
+        <div class="auth-aside-quote">
+            &ldquo;Reading is a conversation. All books talk. But a good book listens as well.&rdquo;
+        </div>
+    </aside>
+
+    <div class="auth-card auth-card-wide">
+        <h1>Create a member account</h1>
+        <p class="muted">Fill in your student details. You will use your username (or email) and password to log in.</p>
 
 <?php if (isset($errors['form'])): ?>
     <div class="alert alert-error" role="alert"><span><?= e($errors['form']) ?></span></div>
@@ -150,5 +164,6 @@ include BASE_PATH . '/includes/header.php';
     </form>
 
     <p class="auth-footer">Already registered? <a href="<?= e(url('auth/login.php')) ?>">Log in</a></p>
+    </div>
 </div>
 <?php include BASE_PATH . '/includes/footer.php'; ?>

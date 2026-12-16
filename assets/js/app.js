@@ -6,14 +6,72 @@
 (function () {
     'use strict';
 
-    // ---- Sidebar toggle (small screens) ----
+    // ---- Book cover image verification & graceful serif fallback ----
+    function initBookCover(cover) {
+        var img = cover.querySelector('img');
+        if (!img) {
+            cover.classList.add('is-fallback');
+            return;
+        }
+
+        function markFallback() {
+            cover.classList.add('is-fallback');
+        }
+
+        function verifyLoaded() {
+            if (!img.naturalWidth || img.naturalWidth <= 2 || img.naturalHeight <= 2) {
+                markFallback();
+            } else {
+                cover.classList.remove('is-fallback');
+            }
+        }
+
+        img.addEventListener('error', markFallback);
+        img.addEventListener('load', verifyLoaded);
+
+        if (img.complete) {
+            verifyLoaded();
+        }
+    }
+
+    document.querySelectorAll('[data-book-cover]').forEach(initBookCover);
+
+    // ---- Category carousel controls ----
+    document.querySelectorAll('[data-carousel]').forEach(function (carousel) {
+        var track = carousel.querySelector('[data-carousel-track]');
+        var prev = carousel.querySelector('[data-carousel-prev]');
+        var next = carousel.querySelector('[data-carousel-next]');
+        if (!track || !prev || !next) { return; }
+
+        function updateButtons() {
+            var maxScroll = track.scrollWidth - track.clientWidth;
+            prev.disabled = track.scrollLeft <= 2;
+            next.disabled = maxScroll <= 2 || track.scrollLeft >= maxScroll - 2;
+        }
+
+        prev.addEventListener('click', function () {
+            track.scrollBy({ left: -Math.max(240, track.clientWidth * 0.7), behavior: 'smooth' });
+        });
+        next.addEventListener('click', function () {
+            track.scrollBy({ left: Math.max(240, track.clientWidth * 0.7), behavior: 'smooth' });
+        });
+        track.addEventListener('scroll', updateButtons, { passive: true });
+        window.addEventListener('resize', updateButtons);
+        updateButtons();
+    });
+
+    // ---- Sidebar toggle (mobile drawer & admin sidebar) ----
     var toggle = document.getElementById('sidebarToggle');
     var backdrop = document.getElementById('sidebarBackdrop');
     if (toggle) {
-        toggle.addEventListener('click', function () { document.body.classList.toggle('sidebar-open'); });
+        toggle.addEventListener('click', function () {
+            document.body.classList.toggle('sidebar-open');
+        });
     }
     if (backdrop) {
-        backdrop.addEventListener('click', function () { document.body.classList.remove('sidebar-open'); });
+        backdrop.addEventListener('click', function () {
+            document.body.classList.remove('sidebar-open');
+        });
     }
 
     // ---- Flash alerts: close button + auto-hide for success messages ----
